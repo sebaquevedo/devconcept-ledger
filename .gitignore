@@ -1,0 +1,20 @@
+# Artefactos de datos generados: se reconstruyen con `python tools/build_index.py`
+app/data.json
+
+# Dependencias y entornos (el MVP no tiene, pero no se commitean si aparecen)
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Salidas locales de build y capturas de trabajo
+dist/
+*.log
