@@ -282,7 +282,7 @@ function renderClient() {
   if (editable) {
     box.append(fieldBtn('rubro', c.rubro ? escapeHtml(c.rubro) : 'rubro s/d', 'Editar el rubro del cliente'));
   }
-  if (c.rubroNota) box.append(node('span', { text: 'rubro s/d (por confirmar)' }));
+  if (c.rubroNota && !editable) box.append(node('span', { text: 'rubro s/d (por confirmar)' }));
 
   $('footline').textContent = `Última actualización del índice: ${new Date(state.data.generadoEl).toLocaleString('es-CL')}. La emisión y el cobro los ejecuta el agente; el folio lo asigna el SII.`;
 }
@@ -295,7 +295,7 @@ function renderSummary() {
     { kind: 'done', label: 'Facturado', value: clp(s.facturado), foot: `bruto · ${s.vigentes} vigente${s.vigentes === 1 ? '' : 's'}` },
     { kind: 'done', label: 'Cobrado', value: clp(s.cobrado || 0), foot: 'líquido de boletas pagadas' },
     { kind: 'todo', label: 'Por cobrar', value: clp(s.porCobrar || 0), foot: 'boletas enviadas sin pago' },
-    { kind: 'todo', label: 'Pendientes hoy', value: String(pendingPrompts().length), foot: 'acciones que esperan al agente' },
+    { kind: 'todo', label: 'Pendientes hoy', value: String(pendingCount()), foot: 'acciones que esperan al agente' },
   ];
 
   const strip = $('summaryStrip');
@@ -323,7 +323,11 @@ function renderBoletasTable(list) {
   const thead = node('thead');
   thead.append(node('tr', {}, [
     'Folio', 'Fecha', 'Servicio', 'Bruto', 'Líquido', 'Comercial', 'Tributario', 'Correo', 'Archivo', 'Acción',
-  ].map((h, i) => node('th', { scope: 'col', class: [3, 4].includes(i) ? 'num' : null, text: h }))));
+  ].map((h, i) => {
+    const name = ['folio', 'fecha', 'svc', 'bruto', 'liquido', 'comercial', 'tributario', 'correo', 'archivo', 'accion'][i];
+    const cls = ['col-' + name].concat([3, 4].includes(i) ? ['num'] : []).join(' ');
+    return node('th', { scope: 'col', class: cls, 'data-col': name }, [node('span', { text: h })]);
+  })));
   const tbody = node('tbody');
 
   for (const b of list) {
@@ -344,7 +348,8 @@ function renderBoletasTable(list) {
 
     const accion = node('div');
     for (const p of promptsFor(b)) {
-      const btn = node('button', { class: 'copy', type: 'button', html: copyIcon + ' ' + p.title });
+      const label = p.kind === 'verificar-sii' ? 'Verificar' : p.kind === 'enviar-correo' ? 'Pedir pago' : 'Emitir';
+      const btn = node('button', { class: 'copy', type: 'button', 'aria-label': p.title, title: p.title, html: copyIcon + ' ' + label });
       btn.addEventListener('click', () => dispatch(p, btn));
       accion.append(btn);
     }
@@ -355,14 +360,14 @@ function renderBoletasTable(list) {
       node('td', { class: 'num', text: isoToShort(b.fecha) }),
       node('td', { class: 'svc', html: `${escapeHtml(b.servicio)}${b.cliente ? `<small>${escapeHtml(b.cliente)}</small>` : ''}` }),
       node('td', { class: 'num', text: clp(b.bruto) }),
-      node('td', { class: 'num', text: clp(b.liquido) }),
+      node('td', { class: 'num col-liquido', text: clp(b.liquido) }),
       node('td', {}, [node('span', { class: 'pill pill--neutral', text: b.estado.comercial || 's/d' })]),
       node('td', {}, [tributario]),
-      node('td', {}, [b.correoEnviado
+      node('td', { class: 'col-correo' }, [b.correoEnviado
         ? node('span', { class: 'pill pill--ok', text: 'enviado' })
         : node('span', { class: 'pill pill--info', text: 'recibido SII' })]),
-      node('td', {}, [archivo]),
-      node('td', {}, [accion]),
+      node('td', { class: 'col-archivo' }, [archivo]),
+      node('td', { class: 'accion' }, [accion]),
     ]));
   }
 
@@ -453,7 +458,11 @@ function renderTimeline() {
       date: m ? m[1] : null,
       kind: esSii ? 'doc' : 'money',
       title: c.asunto,
-      pill: esSii ? { cls: 'pill--info', text: 'recibido SII' } : { cls: 'pill--ok', text: c.estado },
+      pill: esSii
+        ? { cls: 'pill--info', text: 'recibido SII' }
+        : (c.estado.includes('borrador')
+            ? { cls: 'pill--warn', text: c.estado }
+            : { cls: 'pill--ok', text: c.estado }),
       meta: [c.fecha.slice(11), c.messageId, c.archivo && c.archivo.includes('.eml') ? '.eml archivado' : null].filter(Boolean).join(' · '),
     });
   }
