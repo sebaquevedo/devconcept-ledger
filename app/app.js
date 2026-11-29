@@ -63,6 +63,7 @@ function promptsFor(boleta) {
   if (!boleta.estado.tributario && isVigente(boleta)) {
     out.push({
       kind: 'verificar-sii',
+      folio,
       humanStep: 'clave-si-no-hay-sesion',
       title: `Verificar la N°${folio} en el SII`,
       meta: `período ${boleta.fecha.slice(5, 7)}/${boleta.fecha.slice(0, 4)} · requiere la Clave, la escribís vos`,
@@ -72,6 +73,7 @@ function promptsFor(boleta) {
   if ((boleta.estado.comercial || '').includes('enviada')) {
     out.push({
       kind: 'enviar-correo',
+      folio,
       humanStep: null,
       title: `Reclamar el pago de la N°${folio}`,
       meta: `líquido ${clp(boleta.liquido)} · ${boleta.correoEnviado ? 'enviada ' + boleta.correoEnviado.fecha.slice(0, 10) : 'sin correo registrado'}`,
@@ -204,7 +206,7 @@ function renderIndex() {
   const porCobrar = summaryOf(boletasOf(state.period)).porCobrar;
 
   const row = node('li', {}, [
-    node('a', { href: '#', 'aria-current': 'true', 'data-search': `${c.nombre} ${c.rut || ''} ${brand(c.marcas) || ''}`.toLowerCase() }, [
+    node('a', { href: '#', 'aria-current': 'true', 'data-initials': c.nombre.split(' ').filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join(''), 'data-search': `${c.nombre} ${c.rut || ''} ${brand(c.marcas) || ''}`.toLowerCase() }, [
       node('span', { class: 'name', text: c.nombre }),
       node('span', { class: 'count-chip', hidden: pend ? null : true, text: String(pend) }),
       node('span', { class: 'meta', html: `<span>${brand(c.marcas) || ''}</span><span><b>${clp(porCobrar || 0)}</b> por cobrar</span>` }),
@@ -302,15 +304,37 @@ function renderSummary() {
   strip.replaceChildren(...cards.map((c) =>
     node('span', { class: `kv kv--${c.kind}`, html: `<i aria-hidden="true"></i>${c.label} <b>${c.value}</b>` })));
 
+  const porCobrarPrompts = pendingPrompts().filter((p) => p.kind === 'enviar-correo');
+  const pendientes = pendingPrompts().filter((p) => p.kind !== 'enviar-correo');
+
   const box = $('summaryCards');
-  box.replaceChildren(...cards.map((c) =>
-    node('div', { class: `card card--${c.kind}` }, [
+  box.replaceChildren(...cards.map((c) => {
+    const el = node('div', { class: `card card--${c.kind}` }, [
       node('p', { class: 'card__label', html: `${c.label} <span class="pill pill--${c.kind}">${c.kind === 'done' ? 'hecho' : 'falta'}</span>` }),
       node('p', { class: 'card__value', text: c.value }),
       node('p', { class: 'card__foot', text: c.foot }),
-    ])));
+    ]);
 
-  const n = pendingCount();
+    if (c.label === 'Por cobrar' && porCobrarPrompts.length) {
+      const p = porCobrarPrompts[0];
+      el.append(node('p', { class: 'card__rec', text: `Recomendado: reclamar el pago de la N°${p.folio}.` }));
+      const btn = node('button', { class: 'copy', type: 'button', html: copyIcon + ' Copiar pedido' });
+      btn.addEventListener('click', () => openPrompt(p));
+      el.append(node('div', { class: 'card__actions' }, [btn]));
+    }
+
+    if (c.label === 'Pendientes hoy' && pendientes.length) {
+      const list = node('ul', { class: 'card__list' });
+      for (const p of pendientes) {
+        const btn = node('button', { class: 'copy', type: 'button', 'aria-label': `Copiar pedido: ${p.title}`, html: copyIcon });
+        btn.addEventListener('click', () => openPrompt(p));
+        list.append(node('li', {}, [node('span', { text: p.title }), btn]));
+      }
+      el.append(list);
+    }
+    return el;
+  }));
+
   $('pendingChip').textContent = `${n} pend.`;
   $('pendingChip').hidden = n === 0;
 }
@@ -350,7 +374,7 @@ function renderBoletasTable(list) {
     for (const p of promptsFor(b)) {
       const label = p.kind === 'verificar-sii' ? 'Verificar' : p.kind === 'enviar-correo' ? 'Pedir pago' : 'Emitir';
       const btn = node('button', { class: 'copy', type: 'button', 'aria-label': p.title, title: p.title, html: copyIcon + ' ' + label });
-      btn.addEventListener('click', () => dispatch(p, btn));
+      btn.addEventListener('click', () => openPrompt(p));
       accion.append(btn);
     }
     if (!accion.childElementCount) accion.append(node('span', { class: 'no-action', text: anulada ? 'sin acción' : '—' }));
@@ -456,6 +480,7 @@ function renderTimeline() {
     const esSii = (c.estado || '').includes('recibido');
     items.push({
       date: m ? m[1] : null,
+      month: m ? m[1].slice(0, 7) : null,
       kind: esSii ? 'doc' : 'money',
       title: c.asunto,
       pill: esSii
@@ -470,6 +495,7 @@ function renderTimeline() {
     if (!b.fecha) continue;
     items.push({
       date: b.fecha,
+      month: monthKey(b.fecha),
       kind: 'doc',
       title: `Boleta N°${Number(b.folio)} emitida — ${clp(b.bruto)}`,
       pill: isAnulada(b) ? { cls: 'pill--bad', text: 'anulada' } : { cls: 'pill--ok', text: 'vigente' },
@@ -478,9 +504,10 @@ function renderTimeline() {
   }
   items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
+  const visibles = state.year ? items : items.filter((it) => !it.month || it.month === state.period);
   const ol = $('timeline');
-  ol.replaceChildren(...items.map((it) =>
-    node('li', { class: `event event--${it.kind}` }, [
+  ol.replaceChildren(...visibles.map((it) =>
+    node('li', { class: `event event--${it.kind}`, 'data-month': it.month || null }, [
       node('time', { datetime: it.date || '', text: dayMonth(it.date) }),
       node('span', { class: 'event__dot', 'aria-hidden': 'true' }),
       node('div', {}, [
@@ -517,6 +544,23 @@ function renderPeriod() {
   const count = boletasOf(state.period).length;
   $('periodStatus').textContent = `Mostrando ${state.year ? 'el año' : monthLabel(state.period)} · ${count} boleta${count === 1 ? '' : 's'}`;
 }
+
+/* ---------- vista previa del pedido ---------- */
+let pendingAction = null;
+
+function openPrompt(p) {
+  pendingAction = p;
+  $('promptTitle').textContent = p.title || 'Pedido para el agente';
+  $('promptBody').textContent = p.text;
+  $('promptSheet').hidden = false;
+  $('promptBody').focus();
+}
+
+function closePrompt() {
+  $('promptSheet').hidden = true;
+  if (lastPromptTrigger) lastPromptTrigger.focus();
+}
+let lastPromptTrigger = null;
 
 /* ---------- actualización de datos ---------- */
 const editState = { base: null, ret: 'cliente' };
@@ -555,6 +599,14 @@ function editRefresh() {
   if (preview) preview.textContent = editPrompt();
   const dirty = editDirty();
   ['editSend', 'editCopy'].forEach((id) => { const b = $(id); if (b) b.disabled = !dirty; });
+
+  const f = editFields();
+  const changed = Object.keys(f).filter((k) => f[k] && editState.base && f[k].value.trim() !== (editState.base[k] || '').trim()).length;
+  const bar = $('editBtn');
+  if (bar) {
+    bar.textContent = changed ? `Actualizar datos (${changed})` : 'Actualizar datos';
+    bar.dataset.changes = String(changed);
+  }
 }
 
 function openEdit(field) {
@@ -636,7 +688,7 @@ function renderPendingSheet() {
       }),
     ])));
   [...list.querySelectorAll('button')].forEach((btn, i) => {
-    btn.addEventListener('click', () => dispatch(items[i], btn));
+    btn.addEventListener('click', () => openPrompt(items[i]));
   });
 }
 
@@ -660,6 +712,15 @@ async function boot() {
   renderAll();
   renderClientSheet();
   renderPendingSheet();
+  $('indexToggle').addEventListener('click', () => {
+    const shell = document.querySelector('.shell');
+    const collapsed = shell.classList.toggle('is-collapsed');
+    $('indexToggle').setAttribute('aria-expanded', String(!collapsed));
+    const label = collapsed ? 'Expandir el panel de clientes' : 'Minimizar el panel de clientes';
+    $('indexToggle').setAttribute('aria-label', label);
+    $('indexToggle').setAttribute('title', label);
+  });
+
   refreshQueue();
   setInterval(refreshQueue, 15000);
   window.addEventListener('resize', () => {
@@ -728,6 +789,28 @@ async function boot() {
   }, $('editSend')));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('editSheet').hidden) closeEdit();
+  });
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.copy, .card__actions button, .card__list button');
+    if (btn) lastPromptTrigger = btn;
+  }, true);
+
+  $('promptClose').addEventListener('click', closePrompt);
+  $('promptSheet').addEventListener('click', (e) => { if (e.target === $('promptSheet')) closePrompt(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('promptSheet').hidden) closePrompt(); });
+  $('promptSend').addEventListener('click', () => {
+    if (!pendingAction) return;
+    dispatch(pendingAction, $('promptSend'));
+    closePrompt();
+  });
+  $('promptCopy').addEventListener('click', () => {
+    if (pendingAction) copyText(pendingAction.text, $('promptCopy'), 'Prompt copiado');
+  });
+
+  $('pendAll').addEventListener('click', () => {
+    const all = pendingPrompts().map((p) => p.title + ':' + String.fromCharCode(10) + p.text).join(String.fromCharCode(10, 10, 45, 45, 45, 10, 10));
+    copyText(all, $('pendAll'), 'Todos los pedidos copiados');
   });
 
   sheet('clientSheet', 'clientBtn');

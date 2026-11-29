@@ -12,6 +12,9 @@
 <div class="shell">
 <aside class="index" id="clientIndex" aria-labelledby="indexTitle">
   <div class="index__head">
+    <button class="index__toggle" id="indexToggle" type="button" aria-expanded="true" aria-controls="clientIndex" aria-label="Minimizar el panel de clientes">
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     <div class="brand">
       <img class="brand__logo" src="assets/logo.png" width="26" height="25" alt="">
       <span class="brand__name brand__name--ink">devconcept <span>ledger</span></span>
@@ -27,7 +30,7 @@
   </div>
   <div class="index__columns"><span>Cliente</span><span>pend. / por cobrar</span></div>
   <ul class="index__list" id="indexList"></ul>
-  <p class="index__note">Una fila por directorio en <code>clientes/</code>. Se llena con los datos del índice.</p>
+  <p class="index__note">Una fila por directorio en <code>clientes/</code>. Con más clientes, la búsqueda pasa a primaria y las columnas se ordenan: nombre, por cobrar, próximo vencimiento, pendientes.</p>
 </aside>
 
 <div class="content">
@@ -150,6 +153,23 @@
   </div>
 </div>
 
+<div class="sheet" id="promptSheet" hidden>
+  <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="promptTitle">
+    <div class="sheet__head">
+      <h2 id="promptTitle">Pedido para el agente</h2>
+      <button class="iconbtn" id="promptClose" type="button" aria-label="Cerrar vista previa del pedido">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="alias" style="margin:0 0 10px" id="promptSub">Esto es exactamente lo que se envía o se copia.</p>
+    <pre class="promptpreview" id="promptBody" tabindex="0" aria-label="Texto del pedido"></pre>
+    <div class="sheet__actions">
+      <button class="btn btn--brand" id="promptSend" type="button">Enviar al agente</button>
+      <button class="btn" id="promptCopy" type="button">Copiar prompt</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet" id="clientSheet" hidden>
   <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="clientSheetTitle">
     <div class="sheet__head">
@@ -177,6 +197,9 @@
     </div>
     <p class="alias" style="margin-bottom:10px">Elegí uno para copiar su pedido, o copiá todos. Nada se ejecuta desde acá.</p>
     <ul class="sheet__list" id="pendList" style="list-style:none"></ul>
+    <div class="sheet__actions">
+      <button class="btn btn--brand" id="pendAll" type="button">Copiar todos los pedidos</button>
+    </div>
   </div>
 </div>
 

@@ -475,3 +475,53 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
   main { max-width: none; margin: 0; padding: 0 24px 40px; }
   .section, .summary, .periodbar { width: 100%; }
 }
+
+/* ---------- índice colapsable ---------- */
+.index__toggle { display: none; }
+@media (min-width: 1080px) {
+  .index__toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    position: absolute; top: 20px; right: 14px;
+    width: 26px; height: 26px; flex: none;
+    color: #fff; cursor: pointer;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .2); border-radius: var(--radius);
+  }
+  .index__toggle:hover { background: rgba(255, 255, 255, .14); border-color: rgba(242, 84, 125, .6); }
+  .index__toggle svg { transition: transform .18s ease; }
+  .index { position: sticky; }
+  .index__head { position: relative; }
+
+  .shell.is-collapsed { grid-template-columns: 76px minmax(0, 1fr); }
+  .shell.is-collapsed .index__head { padding: 16px 0 12px; display: flex; flex-direction: column; align-items: center; }
+  .shell.is-collapsed .index__toggle { position: static; margin-bottom: 12px; }
+  .shell.is-collapsed .index__toggle svg { transform: rotate(180deg); }
+  .shell.is-collapsed .brand__name,
+  .shell.is-collapsed .index__title,
+  .shell.is-collapsed .index__search,
+  .shell.is-collapsed .index__columns,
+  .shell.is-collapsed .index__note,
+  .shell.is-collapsed .index__list .name,
+  .shell.is-collapsed .index__list .meta,
+  .shell.is-collapsed .index__list .count-chip { display: none; }
+  .shell.is-collapsed .index__list { padding: 0 10px; margin-top: 10px; }
+  .shell.is-collapsed .index__list a { display: flex; justify-content: center; padding: 8px 4px; }
+  .shell.is-collapsed .index__list a::before {
+    content: attr(data-initials);
+    width: 30px; height: 30px; display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(242, 84, 125, .5); border-radius: 50%;
+  }
+}
+
+/* ---------- recomendación dentro de la tarjeta del resumen ---------- */
+.card__rec { margin: 7px 0 0; font-size: 11px; line-height: 1.45; color: var(--ink); }
+.card__actions { margin-top: 8px; }
+.card .copy { min-height: 32px; margin: 0; width: 100%; font-size: 11px; }
+.card__list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.card__list li { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; color: var(--ink-muted); line-height: 1.45; }
+.card__list .copy { width: auto; min-height: 24px; margin: 0; padding: 2px 6px; }
+.btn[data-changes]:not([data-changes="0"]) {
+  color: #A8264A; background: #FFF7F9; border-color: #F5CBD8; font-weight: 700;
+}
