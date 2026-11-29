@@ -402,13 +402,21 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
 
   main { max-width: none; margin: 0; padding: 0 24px 40px; }
   .identity {
-    position: sticky; top: 0; z-index: 6;
+    position: sticky; top: 8px; z-index: 6;
     display: flex; flex-wrap: wrap; align-items: center;
     gap: 10px 22px;
-    padding: 18px 20px 16px;
+    margin: 8px 0 0;
+    padding: 16px;
     background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    box-shadow: inset 0 2px 0 var(--primary);
+    border: 1px solid #E5EAF1;
+    border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(11, 27, 58, .05), 0 6px 16px rgba(11, 27, 58, .04);
+  }
+  /* filete de marca suave en el borde superior, con el mismo radio */
+  .identity::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--brand-rule);
   }
   .identity__id { flex: 0 1 auto; }
   .identity .contact { flex: 1 1 100%; order: 3; margin: 0; gap: 6px 14px; }
@@ -613,7 +621,7 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
    tarjeta: identidad, período, resumen y títulos de sección. Antes cada una
    tenía su padding (20, 0, 12, 13) y los textos quedaban en columnas distintas. */
 @media (min-width: 1080px) {
-  .identity { padding: 18px 16px 16px; }
+  .identity { padding: 16px; }
   .periodbar { padding: 0 16px; }
   .summary__toggle { padding: 9px 16px; }
   .section__head { padding: 11px 16px; }
