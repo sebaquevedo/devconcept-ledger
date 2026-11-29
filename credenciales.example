@@ -1,0 +1,22 @@
+# Credenciales del ledger — plantilla.
+# Copiá este archivo a `credenciales.local` (mismo directorio) y completá los valores.
+# `credenciales.local` está en .gitignore y nunca se commitea; este ejemplo sí.
+#
+# Formato: CLAVE=valor, una por línea. Nada de comillas salvo que el valor las necesite.
+
+# --- SII (emisor) ------------------------------------------------------------
+# RUT sin dígito verificador y sin puntos, como lo pide el formulario del SII.
+SII_RUT=17738710
+# Usuario del SII, si lo usás en algún flujo propio (opcional).
+SII_USUARIO=
+# Clave Tributaria. Solo la usa el handoff humano: el agente no la escribe,
+# no la lee del DOM, no la guarda y no la registra en ningún .md.
+SII_CLAVE=
+
+# --- Mistral (genera pedidos desde datos del registro) -----------------------
+MISTRAL_API_KEY=
+MISTRAL_MODEL=mistral-small-latest
+
+# --- Operación local (opcional) ---------------------------------------------
+LEDGER_BRIDGE_PORT=8760
+LEDGER_APP_PORT=8099

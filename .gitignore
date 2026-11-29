@@ -28,3 +28,6 @@ Thumbs.db
 # Salidas locales de build y capturas de trabajo
 dist/
 *.log
+
+# Credenciales locales: el archivo real nunca se commitea, la plantilla sí
+credenciales.local

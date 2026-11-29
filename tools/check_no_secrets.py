@@ -46,7 +46,11 @@ def looks_like_secret(value: str) -> bool:
         return False
     if value.startswith(("{", "[", "$", "<", "`")):
         return False
-    if value.lower() in {"clave", "password", "value", "string", "text", "password-field"}:
+    value = value.strip(' .,;:)]}`<>«»')
+    if value.lower() in {
+        "clave", "password", "value", "string", "text", "password-field",
+        "valor", "ejemplo", "tu-clave", "tu_api_key", "xxx", "<valor>",
+    }:
         return False
     return bool(re.search(r"[A-Za-z0-9]", value))
 
@@ -90,6 +94,8 @@ def walk(base: Path) -> list[Path]:
             continue
         if any(part in SKIP_DIRS for part in path.parts):
             continue
+        if path.name in {"credenciales.local"}:
+            continue  # el archivo de credenciales locales es el lugar permitido
         if path.suffix.lower() not in CODE_SUFFIXES:
             continue
         out.append(path)
