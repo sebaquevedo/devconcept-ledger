@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger — ficha del cliente</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="brandbar">
+  <div class="brandbar__row">
+    <div class="brand">
+      <img class="brand__logo" src="assets/logo.png" width="30" height="29" alt="DevConcept">
+      <span class="brand__name">ledger</span>
+    </div>
+    <button class="iconbtn" id="clientBtn" type="button" aria-expanded="false" aria-controls="clientSheet" aria-label="Cambiar de cliente">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <button class="clientbar" id="clientBar" type="button" aria-expanded="false" aria-controls="clientSheet">
+    <span class="avatar" id="clientInitials" aria-hidden="true"></span>
+    <span class="clientbar__who">
+      <span class="clientbar__name" id="clientName">—</span>
+      <span class="clientbar__meta" id="clientMeta"></span>
+    </span>
+    <span class="count-chip" id="pendingChip" hidden></span>
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="flex:none;color:rgba(255,255,255,.6)"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</header>
+
+<main id="main">
+  <h1 class="sr-only" id="pageTitle">Ficha del cliente</h1>
+
+  <div>
+    <p class="alias" id="clientAlias">—</p>
+    <div class="contact" id="clientContact"></div>
+    <div class="actions">
+      <button class="btn btn--brand" id="pendBtn" type="button" aria-haspopup="dialog" aria-controls="pendSheet">Pendientes al agente</button>
+      <button class="btn btn--todo" id="copySummary" type="button">Copiar resumen</button>
+    </div>
+  </div>
+
+  <div class="periodbar">
+    <div class="stepper" role="group" aria-label="Cambiar de mes">
+      <button id="prevMonth" type="button" aria-label="Mes anterior">‹</button>
+      <span class="stepper__label" id="periodLabel">—</span>
+      <button id="nextMonth" type="button" aria-label="Mes siguiente">›</button>
+    </div>
+    <button class="ytoggle" id="yearToggle" type="button" aria-pressed="false">Año</button>
+    <span class="periodbar__status" role="status" aria-live="polite" id="periodStatus"></span>
+  </div>
+
+  <section class="summary" aria-labelledby="summaryTitle">
+    <button class="summary__toggle" id="summaryBtn" type="button" aria-expanded="false" aria-controls="summaryBody">
+      <span class="summary__title" id="summaryTitle">Resumen</span>
+      <span class="summary__strip" id="summaryStrip"></span>
+      <svg class="summary__chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="summary__body" id="summaryBody" data-collapsed="true" inert>
+      <div><div class="summary__cards kpis-grid" id="summaryCards"></div></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="boletasTitle">
+    <div class="section__head">
+      <h2 id="boletasTitle">Boletas</h2>
+      <div class="filters" role="group" aria-label="Filtrar boletas" id="filters">
+        <button type="button" data-filter="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-filter="vigente" aria-pressed="false">Vigentes</button>
+        <button type="button" data-filter="anulada" aria-pressed="false">Anuladas</button>
+      </div>
+    </div>
+    <div class="boletas" id="boletas"></div>
+    <p class="empty" id="boletasEmpty" hidden>Ninguna boleta en este estado.</p>
+  </section>
+
+  <section class="section" aria-labelledby="historialTitle">
+    <div class="section__head">
+      <h2 id="historialTitle">Historial</h2>
+      <div class="viewtoggle" role="group" aria-label="Qué mostrar" id="histViews">
+        <button type="button" data-view="crono" aria-pressed="true">Cronología</button>
+        <button type="button" data-view="cobros" aria-pressed="false">Cobros</button>
+      </div>
+    </div>
+    <div id="viewCrono"><ol class="timeline" id="timeline"></ol></div>
+    <div id="viewCobros" hidden>
+      <div id="cobros"></div>
+      <p class="note">Cuándo corresponde emitir y cobrar, no cuándo pagó. Fuente: <code>registro/cobros-programados.md</code>.</p>
+    </div>
+  </section>
+
+  <p class="alias" id="footline"></p>
+</main>
+
+<div class="sheet" id="clientSheet" hidden>
+  <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="clientSheetTitle">
+    <div class="sheet__head">
+      <h2 id="clientSheetTitle">Cambiar de cliente</h2>
+      <button class="iconbtn" id="clientSheetClose" type="button" aria-label="Cerrar selector de cliente">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="sheet__search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+      <input type="search" id="clientSearch" placeholder="Buscar por nombre o RUT" aria-label="Buscar cliente por nombre o RUT">
+    </div>
+    <ul class="sheet__list" id="clientList"></ul>
+    <p class="empty" id="clientEmpty" hidden>Ningún cliente coincide. La lista se llena con los directorios de <code>clientes/</code>.</p>
+  </div>
+</div>
+
+<div class="sheet" id="pendSheet" hidden>
+  <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="pendTitle">
+    <div class="sheet__head">
+      <h2 id="pendTitle">Pendientes para el agente</h2>
+      <button class="iconbtn" id="pendClose" type="button" aria-label="Cerrar lista de pendientes">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="alias" style="margin-bottom:10px">Elegí uno para copiar su pedido, o copiá todos. Nada se ejecuta desde acá.</p>
+    <ul class="sheet__list" id="pendList" style="list-style:none"></ul>
+  </div>
+</div>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>
