@@ -64,6 +64,7 @@
     <div class="contact" id="clientContact"></div>
     <div class="actions">
       <button class="btn btn--brand" id="pendBtn" type="button" aria-haspopup="dialog" aria-controls="pendSheet">Pendientes al agente</button>
+      <button class="btn" id="editBtn" type="button" aria-haspopup="dialog" aria-controls="editSheet">Actualizar datos</button>
       <button class="btn btn--todo" id="copySummary" type="button">Copiar resumen</button>
     </div>
   </div>
@@ -121,6 +122,32 @@
   <p class="alias" id="bridgeNote"></p>
 </main>
 </div>
+</div>
+
+<div class="sheet" id="editSheet" hidden>
+  <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="sheet__head">
+      <h2 id="editTitle">Actualizar datos del cliente</h2>
+      <button class="iconbtn" id="editClose" type="button" aria-label="Cerrar actualización de datos">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="alias" style="margin:0 0 10px">La app no escribe el registro: arma el pedido y el agente actualiza <code>clientes/</code>. Los campos con valor son los que hoy están en el índice.</p>
+    <div class="fields">
+      <label>Contacto <input id="fNombre" type="text"></label>
+      <label>Email <input id="fEmail" type="email"></label>
+      <label>Teléfono / WhatsApp <input id="fFono" type="tel"></label>
+      <label>Rubro <input id="fRubro" type="text" placeholder="sin dato verificado"></label>
+    </div>
+    <label class="poplabel" for="fNota">Otro cambio <span>(opcional)</span></label>
+    <input class="popinput" id="fNota" type="text" placeholder="ej.: domicilio, casilla nueva, contacto de cobranza">
+    <p class="poplabel">Esto es lo que se envía</p>
+    <pre class="promptpreview" id="editPreview" tabindex="0" aria-live="polite"></pre>
+    <div class="sheet__actions">
+      <button class="btn btn--brand" id="editSend" type="button" disabled>Enviar al agente</button>
+      <button class="btn" id="editCopy" type="button" disabled>Copiar prompt</button>
+    </div>
+  </div>
 </div>
 
 <div class="sheet" id="clientSheet" hidden>

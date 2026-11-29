@@ -98,9 +98,13 @@ def cmd_claim(_args) -> int:
     save(path, task)
     print(f"tomado {task['id']}\n")
     show(task)
-    if task["requiresHuman"]:
-        print("\nATENCIÓN: requiere una persona (Clave Tributaria u otro paso manual).")
-        print(f"Si no hay humano disponible: python tools/run_queue.py block {task['id']} --note \"necesita la Clave\"")
+    if task.get("humanStep"):
+        step = str(task["humanStep"])
+        print("")
+        print("PASO HUMANO: " + step + " — solo ese campo, no la tarea entera.")
+        print("  1) probá si el perfil de ego-browser ya tiene sesión abierta (no hace falta nadie)")
+        print("  2) si el sitio pide la Clave, hacé el handoff y esperá a la persona")
+        print("  3) si no hay nadie: python tools/run_queue.py block " + task["id"] + " --note \"necesita la Clave\"")
     print(f"\nal terminar: python tools/run_queue.py done {task['id']} --note \"...\" [--evidence ruta]")
     return 0
 

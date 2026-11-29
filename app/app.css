@@ -323,6 +323,42 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
 
 .index { display: none; }
 
+
+/* ---------- hoja de actualización de datos ---------- */
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.fields label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--ink-muted); }
+.fields input {
+  font: inherit; font-size: 12px; font-weight: 400; color: var(--ink);
+  padding: 8px 9px; border: 1px solid var(--border); border-radius: var(--radius); background: #FCFDFE;
+  min-height: 36px;
+}
+.fields input:focus { border-color: rgba(242, 84, 125, .6); outline: 2px solid rgba(242, 84, 125, .22); outline-offset: 0; }
+.poplabel { display: block; margin: 12px 0 4px; font-size: 11px; font-weight: 600; color: var(--ink-muted); }
+.poplabel span { font-weight: 400; }
+.popinput {
+  width: 100%; padding: 9px 10px; font: inherit; font-size: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: #FCFDFE; min-height: 36px;
+}
+.promptpreview {
+  margin: 0; padding: 10px; background: #0B1B3A; color: #EEEEEE;
+  border-radius: var(--radius); font-family: var(--mono); font-size: 11px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word; max-height: 150px; overflow: auto;
+}
+.sheet__actions { display: flex; gap: 8px; margin-top: 12px; }
+.sheet__actions .btn { flex: 1; min-height: 40px; }
+.sheet__actions .btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* en escritorio, los campos de contacto son botones editables */
+@media (min-width: 1080px) {
+  .identity .contact .cf {
+    font: inherit; font-size: 12px; color: var(--ink-muted);
+    background: transparent; border: 1px dashed transparent; border-radius: 4px;
+    padding: 1px 5px; cursor: text;
+  }
+  .identity .contact .cf:hover { border-color: var(--border); background: #FBFCFD; color: var(--ink); }
+  .identity .contact .cf b { color: var(--ink); font-weight: 600; }
+}
+
 @media (min-width: 1080px) {
   .shell { display: grid; grid-template-columns: 324px minmax(0, 1fr); min-height: 100vh; }
   .brandbar { display: none; }

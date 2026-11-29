@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 QUEUE = ROOT / "queue" / "pending"
 
-KINDS = {"verificar-sii", "emitir-boleta", "enviar-correo", "resumen"}
+KINDS = {"verificar-sii", "emitir-boleta", "enviar-correo", "actualizar-datos", "resumen"}
 LIMITS = {"summary": 160, "prompt": 4000, "kind": 40, "humanStep": 120}
 ALLOWED_ORIGIN = ""
 
@@ -85,8 +85,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _headers(self, code: int, ctype: str = "application/json; charset=utf-8") -> None:
         self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", "0")
+        if code != 204:
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", "0")
         self.send_header("Cache-Control", "no-store")
         if ALLOWED_ORIGIN:
             self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)

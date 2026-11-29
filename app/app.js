@@ -116,6 +116,7 @@ async function copyText(text, btn, doneLabel = 'Copiado') {
 function consolidateFor(p) {
   if (p.kind === 'verificar-sii') return ['registro/boletas.md', 'registro/evidencia/'];
   if (p.kind === 'emitir-boleta') return ['registro/boletas.md', 'registro/cobros-programados.md', 'registro/correos.md'];
+  if (p.kind === 'actualizar-datos') return [state.data.fuente.cliente + '/cliente.md', 'registro/cobros-programados.md'];
   return ['registro/correos.md'];
 }
 
@@ -246,7 +247,17 @@ function renderClient() {
 
   const box = $('clientContact');
   box.replaceChildren();
-  if (principal.nombre) box.append(node('span', { html: `<b>${principal.nombre}</b>` }));
+  const editable = DESKTOP();
+  const fieldBtn = (field, html, label) => {
+    const b = node('button', { class: 'cf', type: 'button', 'data-field': field, 'aria-label': label, html });
+    b.addEventListener('click', () => openEdit(field));
+    return b;
+  };
+  if (principal.nombre) {
+    box.append(editable
+      ? fieldBtn('nombre', `<b>${escapeHtml(principal.nombre)}</b>`, 'Editar el nombre del contacto')
+      : node('span', { html: `<b>${escapeHtml(principal.nombre)}</b>` }));
+  }
   if (principal.email) box.append(node('a', { href: 'mailto:' + principal.email, text: principal.email }));
   if (principal.telefono) {
     const digits = principal.telefono.replace(/\D/g, '');
@@ -262,6 +273,9 @@ function renderClient() {
     box.append(wa);
   }
   if (c.domicilio) box.append(node('span', { text: c.comuna ? `${c.domicilio} · ${c.comuna}` : c.domicilio }));
+  if (editable) {
+    box.append(fieldBtn('rubro', c.rubro ? escapeHtml(c.rubro) : 'rubro s/d', 'Editar el rubro del cliente'));
+  }
   if (c.rubroNota) box.append(node('span', { text: 'rubro s/d (por confirmar)' }));
 
   $('footline').textContent = `Última actualización del índice: ${new Date(state.data.generadoEl).toLocaleString('es-CL')}. La emisión y el cobro los ejecuta el agente; el folio lo asigna el SII.`;
@@ -488,6 +502,70 @@ function renderPeriod() {
   $('periodStatus').textContent = `Mostrando ${state.year ? 'el año' : monthLabel(state.period)} · ${count} boleta${count === 1 ? '' : 's'}`;
 }
 
+/* ---------- actualización de datos ---------- */
+const editState = { base: null, ret: 'cliente' };
+
+function editFields() {
+  return {
+    nombre: $('fNombre'), email: $('fEmail'), fono: $('fFono'), rubro: $('fRubro'), nota: $('fNota'),
+  };
+}
+
+function editPrompt() {
+  const f = editFields();
+  const v = (k) => (f[k] && f[k].value ? f[k].value.trim() : '');
+  const c = state.data.cliente;
+  const slug = state.data.fuente.cliente;
+  const lines = [`Actualizá los datos de ${c.nombre} en ${slug}/cliente.md.`, ''];
+  if (v('nombre')) lines.push(`Contacto principal: ${v('nombre')}`);
+  if (v('email')) lines.push(`Email: ${v('email')}`);
+  if (v('fono')) lines.push(`Teléfono / WhatsApp: ${v('fono')}`);
+  if (v('rubro')) lines.push(`Rubro: ${v('rubro')}`);
+  if (v('nota')) lines.push(`Otro cambio: ${v('nota')}`);
+  lines.push('');
+  lines.push('Respetá la estructura del archivo: filas de la tabla en su sección y nada de reescrituras.');
+  lines.push('Si falta un valor, preguntame antes de escribirlo: no completes por estimación.');
+  lines.push('Cuando termines, avisame qué campos quedaron actualizados y consolidá lo que corresponda en registro/cobros-programados.md.');
+  return lines.join(String.fromCharCode(10));
+}
+
+function editDirty() {
+  const f = editFields();
+  return Object.entries(f).some(([k, el]) => el && editState.base && el.value.trim() !== (editState.base[k] || '').trim());
+}
+
+function editRefresh() {
+  const preview = $('editPreview');
+  if (preview) preview.textContent = editPrompt();
+  const dirty = editDirty();
+  ['editSend', 'editCopy'].forEach((id) => { const b = $(id); if (b) b.disabled = !dirty; });
+}
+
+function openEdit(field) {
+  const c = state.data.cliente;
+  const p = c.contactos.find((x) => x.email) || c.contactos[0] || {};
+  const f = editFields();
+  if (!f.nombre) return;
+  f.nombre.value = p.nombre || '';
+  f.email.value = p.email || '';
+  f.fono.value = p.telefono || '';
+  f.rubro.value = c.rubro || '';
+  f.nota.value = '';
+  editState.base = { nombre: f.nombre.value, email: f.email.value, fono: f.fono.value, rubro: f.rubro.value, nota: '' };
+  editRefresh();
+  const sheet = $('editSheet');
+  sheet.hidden = false;
+  $('editBtn').setAttribute('aria-expanded', 'true');
+  const target = f[field] || f.nombre;
+  if (target) { target.focus(); target.select && target.select(); }
+}
+
+function closeEdit() {
+  $('editSheet').hidden = true;
+  $('editBtn').setAttribute('aria-expanded', 'false');
+  $('editBtn').focus();
+}
+
 /* ---------- hojas ---------- */
 function sheet(id, openId) {
   const el = $(id);
@@ -620,6 +698,20 @@ async function boot() {
       'Registro: registro/boletas.md, registro/cobros-programados.md, registro/correos.md.',
     ].join('\n');
     copyText(text, $('copySummary'), 'Resumen copiado');
+  });
+
+  $('editBtn').addEventListener('click', () => openEdit());
+  ['editClose'].forEach((id) => $(id).addEventListener('click', closeEdit));
+  Object.values(editFields()).forEach((el) => el && el.addEventListener('input', editRefresh));
+  $('editCopy').addEventListener('click', () => copyText(editPrompt(), $('editCopy'), 'Prompt copiado'));
+  $('editSend').addEventListener('click', () => dispatch({
+    kind: 'actualizar-datos',
+    title: 'Actualizar datos del cliente',
+    text: editPrompt(),
+    humanStep: null,
+  }, $('editSend')));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('editSheet').hidden) closeEdit();
   });
 
   sheet('clientSheet', 'clientBtn');
