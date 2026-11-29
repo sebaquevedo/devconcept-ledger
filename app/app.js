@@ -202,6 +202,7 @@ function renderIndex() {
   const c = state.data.cliente;
   const list = $('indexList');
   if (!list) return;
+  const initials = c.nombre.split(' ').filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join('');
   const pend = pendingCount();
   const porCobrar = summaryOf(boletasOf(state.period)).porCobrar;
 
@@ -212,6 +213,7 @@ function renderIndex() {
       node('span', { class: 'meta', html: `<span>${brand(c.marcas) || ''}</span><span><b>${clp(porCobrar || 0)}</b> por cobrar</span>` }),
     ]),
   ]);
+  row.querySelector('a').prepend(node('span', { class: 'index__avatar', 'aria-hidden': 'true', text: initials }));
   list.replaceChildren(row);
   row.querySelector('a').addEventListener('click', (e) => e.preventDefault());
 
