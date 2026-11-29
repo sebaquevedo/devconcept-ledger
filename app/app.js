@@ -25,6 +25,7 @@ const node = (tag, attrs = {}, children = []) => {
 const brand = (marcas) => (marcas || '').split(',')[0].split('(')[0].trim();
 const clp = (n) => (n === null || n === undefined ? 's/d' : '$ ' + n.toLocaleString('es-CL'));
 const dayMonth = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
+const isoToShort = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : 's/d');
 const monthKey = (iso) => (iso ? iso.slice(0, 7) : null);
 const monthLabel = (key) => {
   const [y, m] = key.split('-');
@@ -185,6 +186,46 @@ function renderQueueChip() {
   if (note) note.textContent = 'Puente activo: los pedidos se encolan en el repo y el agente los ejecuta con tools/run_queue.py.';
 }
 
+const DESKTOP = () => window.matchMedia('(min-width: 1080px)').matches;
+
+/* ---------- índice de clientes (escritorio) ---------- */
+function renderIndex() {
+  const c = state.data.cliente;
+  const list = $('indexList');
+  if (!list) return;
+  const pend = pendingPrompts().length;
+  const porCobrar = summaryOf(boletasOf(state.period)).porCobrar;
+
+  const row = node('li', {}, [
+    node('a', { href: '#', 'aria-current': 'true', 'data-search': `${c.nombre} ${c.rut || ''} ${brand(c.marcas) || ''}`.toLowerCase() }, [
+      node('span', { class: 'name', text: c.nombre }),
+      node('span', { class: 'count-chip', hidden: pend ? null : true, text: String(pend) }),
+      node('span', { class: 'meta', html: `<span>${brand(c.marcas) || ''}</span><span><b>${clp(porCobrar || 0)}</b> por cobrar</span>` }),
+    ]),
+  ]);
+  list.replaceChildren(row);
+  row.querySelector('a').addEventListener('click', (e) => e.preventDefault());
+
+  const count = $('indexCount');
+  if (count) count.textContent = `1 de 1`;
+
+  const search = $('indexSearch');
+  if (search && !search.dataset.wired) {
+    search.dataset.wired = '1';
+    search.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      let shown = 0;
+      list.querySelectorAll('li').forEach((li) => {
+        const hay = (li.querySelector('a').dataset.search || '') + ' ' + li.textContent.toLowerCase();
+        const hit = !q || hay.includes(q);
+        li.hidden = !hit;
+        if (hit) shown++;
+      });
+      if (count) count.textContent = shown ? `${shown} de 1` : '0 de 1';
+    });
+  }
+}
+
 const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
 
 /* ---------- render: cabecera e identidad ---------- */
@@ -196,6 +237,7 @@ function renderClient() {
   $('clientName').textContent = c.nombre;
   $('clientMeta').textContent = [brand(c.marcas) || null, c.rut].filter(Boolean).join(' · ');
   $('pageTitle').textContent = `Ficha de ${c.nombre}`;
+  $('clientTitle').textContent = c.nombre;
   $('clientAlias').textContent = [
     brand(c.marcas) || null,
     c.rut ? 'RUT ' + c.rut : null,
@@ -253,10 +295,72 @@ function renderSummary() {
 }
 
 /* ---------- render: boletas ---------- */
+function renderBoletasTable(list) {
+  const holder = $('boletas');
+  const table = node('table', { class: 'boletas-table' });
+  table.append(node('caption', { text: 'Boletas del período con estado comercial, tributario, correo, archivos y acción' }));
+  const thead = node('thead');
+  thead.append(node('tr', {}, [
+    'Folio', 'Fecha', 'Servicio', 'Bruto', 'Líquido', 'Comercial', 'Tributario', 'Correo', 'Archivo', 'Acción',
+  ].map((h, i) => node('th', { scope: 'col', class: [3, 4].includes(i) ? 'num' : null, text: h }))));
+  const tbody = node('tbody');
+
+  for (const b of list) {
+    const anulada = isAnulada(b);
+    if (state.filter === 'vigente' && anulada) continue;
+    if (state.filter === 'anulada' && !anulada) continue;
+
+    const tributario = b.estado.tributario
+      ? node('span', {
+          class: 'pill ' + (b.estado.tributario === 'anulada' ? 'pill--bad' : 'pill--ok'),
+          text: b.estado.tributario + (b.estado.tributarioVerificadoEl ? ` (${dayMonth(b.estado.tributarioVerificadoEl)})` : ''),
+        })
+      : node('span', { class: 'pill pill--warn', text: 'sin verificar' });
+
+    const archivo = node('div', { class: 'files' });
+    if (b.archivo) archivo.append(node('a', { href: FILE_BASE + b.archivo, target: '_blank', rel: 'noopener', text: 'PDF', title: b.archivo }));
+    else archivo.append(node('span', { class: 'is-off', text: b.notaArchivo || 'no archivada' }));
+
+    const accion = node('div');
+    for (const p of promptsFor(b)) {
+      const btn = node('button', { class: 'copy', type: 'button', html: copyIcon + ' ' + p.title });
+      btn.addEventListener('click', () => dispatch(p, btn));
+      accion.append(btn);
+    }
+    if (!accion.childElementCount) accion.append(node('span', { class: 'no-action', text: anulada ? 'sin acción' : '—' }));
+
+    tbody.append(node('tr', { class: anulada ? 'is-anulada' : 'is-vigente', 'data-status': anulada ? 'anulada' : 'vigente' }, [
+      node('td', { class: 'folio', text: b.folio }),
+      node('td', { class: 'num', text: isoToShort(b.fecha) }),
+      node('td', { class: 'svc', html: `${escapeHtml(b.servicio)}${b.cliente ? `<small>${escapeHtml(b.cliente)}</small>` : ''}` }),
+      node('td', { class: 'num', text: clp(b.bruto) }),
+      node('td', { class: 'num', text: clp(b.liquido) }),
+      node('td', {}, [node('span', { class: 'pill pill--neutral', text: b.estado.comercial || 's/d' })]),
+      node('td', {}, [tributario]),
+      node('td', {}, [b.correoEnviado
+        ? node('span', { class: 'pill pill--ok', text: 'enviado' })
+        : node('span', { class: 'pill pill--info', text: 'recibido SII' })]),
+      node('td', {}, [archivo]),
+      node('td', {}, [accion]),
+    ]));
+  }
+
+  table.append(thead, tbody);
+  const wrap = node('div', {
+    class: 'table-wrap', tabindex: '0', role: 'region',
+    'aria-label': 'Tabla de boletas, desplazable horizontalmente',
+  }, [table]);
+  holder.replaceChildren(wrap);
+  $('boletasEmpty').hidden = Boolean(tbody.firstChild);
+  holder.hidden = false;
+}
+
 function renderBoletas() {
   const holder = $('boletas');
-  holder.replaceChildren();
   const list = boletasOf(state.period);
+  if (DESKTOP()) { renderBoletasTable(list); return; }
+  holder.replaceChildren();
+  holder.hidden = false;
   let shown = 0;
 
   for (const b of list) {
@@ -444,6 +548,7 @@ function renderPendingSheet() {
 
 /* ---------- arranque ---------- */
 function renderAll() {
+  renderIndex();
   renderPeriod();
   renderSummary();
   renderBoletas();
@@ -463,6 +568,11 @@ async function boot() {
   renderPendingSheet();
   refreshQueue();
   setInterval(refreshQueue, 15000);
+  window.addEventListener('resize', () => {
+    const now = DESKTOP();
+    if (now !== state.desktop) { state.desktop = now; renderBoletas(); }
+  });
+  state.desktop = DESKTOP();
 
   $('prevMonth').addEventListener('click', () => {
     const keys = periods();

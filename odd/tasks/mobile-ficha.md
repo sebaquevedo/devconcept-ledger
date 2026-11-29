@@ -27,6 +27,7 @@ por eso el chequeo `--check` falla si el índice dejó de coincidir con el regis
 | T1 | S4, S5 | Parser de tablas markdown + `data.json` + `--check` de deriva e invariantes | `tools/build_index.py` | W1 |
 | T2 | S1, S2 | App estática: layout mobile-first, tokens, estados y prompts | `app/index.html`, `app/app.css`, `app/app.js` | W1 |
 | T3 | S5 | Verificación: build idempotente, `--check` en verde, carga real servida | — | W1 |
+| T4 | S1, S2 | Escritorio master–detail: panel de clientes + tabla de 10 columnas con scroll y folio fijo | `app/index.html`, `app/app.css`, `app/app.js` | W2 |
 
 ## Log
 
@@ -39,6 +40,11 @@ L2 — Decisión de alcance: la primera rebanada entrega el pipeline (T1) y la f
 pantalla (identidad, período, resumen plegable, boletas con acción, historial con sus dos vistas). Las hojas
 de «cambiar de cliente» y «actualizar datos» del artboard quedan para T4, porque dependen de datos que hoy
 existen para un solo cliente y de un contrato de escritura que la app no tiene.
+
+L4 — Escritorio (artboard 02): el mismo documento sirve las dos vistas. Por debajo de 1080 px manda la
+barra de marca y las tarjetas; desde 1080 px se oculta la barra, aparece el panel de clientes de 324 px
+y las boletas pasan a tabla con scroll horizontal y columna de folio fija. Un solo `renderAll()` decide
+con `matchMedia`, no dos páginas.
 
 L3 — Decisión técnica: la app **no** usa `file://`; se sirve con `python -m http.server` desde el repo, porque
 `fetch('data.json')` falla en `file://` y las rutas de archivo de las boletas necesitan un origen http.
