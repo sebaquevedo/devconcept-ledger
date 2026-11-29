@@ -27,8 +27,8 @@ FORBIDDEN_NAMES = re.compile(r"(^|/)(\.env(\..*)?|secrets?\.(json|ya?ml|txt)|cla
 
 # asignaciones con pinta de credencial (no matchea documentación como input[name=clave])
 ASSIGNMENTS = [
-    re.compile(r"""(?i)\b(clave|password|passwd|pass|secret|token|api[_-]?key)\b\s*[:=]\s*["']([^"'\s]{6,})["']"""),
-    re.compile(r"""(?i)\b(clave|password|passwd|secret|token|api[_-]?key)\b\s*[:=]\s*(?!null|None|false|true|\$|{|\[)([^\s"'#]{6,})"""),
+    re.compile(r"""(?i)\b(clave|contraseña|password|passwd|pass|secret|token|api[_-]?\s?key|apikey|usuario)\b\s*[:=]\s*["']([^"'\s]{6,})["']"""),
+    re.compile(r"""(?i)\b(clave|contraseña|password|passwd|pass|secret|token|api[_-]?\s?key|apikey|usuario)\b\s*[:=]\s*(?!null|None|false|true|\$|{|\[)([^\s"'#]{6,})"""),
 ]
 
 # cadenas que sí son legítimas en este repo
@@ -52,19 +52,33 @@ def looks_like_secret(value: str) -> bool:
 
 
 def scan_file(path: Path) -> list[str]:
+    """Busca asignaciones con pinta de credencial. Las menciones documentales no cuentan:
+    lo que importa es que haya un valor al lado de un nombre de secreto."""
     hits: list[str] = []
     try:
         text = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
         return hits
     for n, line in enumerate(text.splitlines(), 1):
-        if any(a.search(line) for a in ALLOW) and not re.search(r"""["'][^"']{12,}["']\s*$""", line):
+        # selectores y placeholders de HTML/JS no son credenciales
+        if re.search(r"input\[|type=\"password\"|name=['\"]clave", line):
             continue
         for pattern in ASSIGNMENTS:
             for m in pattern.finditer(line):
                 if looks_like_secret(m.group(2)):
                     hits.append(f"{path}:{n}: posible credencial en «{m.group(1)}»")
     return hits
+
+
+def loose_parent_files() -> list[Path]:
+    """Archivos sueltos en la raíz del repo padre: es donde aparece un .txt con secretos."""
+    out = []
+    for path in ROOT.parent.glob("*"):
+        if not path.is_file():
+            continue
+        if path.suffix.lower() in CODE_SUFFIXES or path.suffix.lower() in {".txt", ".env"}:
+            out.append(path)
+    return out
 
 
 def walk(base: Path) -> list[Path]:
@@ -88,7 +102,7 @@ def main() -> int:
     args = ap.parse_args()
 
     problems: list[str] = []
-    files = walk(ROOT) + walk(REGISTRY) + walk(CLIENTS)
+    files = walk(ROOT) + walk(REGISTRY) + walk(CLIENTS) + loose_parent_files()
 
     for path in files:
         rel = path.relative_to(ROOT) if ROOT in path.parents or path == ROOT else path
