@@ -97,6 +97,12 @@ function pendingPrompts() {
   return out;
 }
 
+/* El chip del cliente cuenta pendientes de acción (emisión y verificación); el cobro
+   de una boleta enviada es "por cobrar" y vive en su propia tarjeta. */
+function pendingCount() {
+  return pendingPrompts().filter((p) => p.kind !== 'enviar-correo').length;
+}
+
 /* ---------- copiar ---------- */
 async function copyText(text, btn, doneLabel = 'Copiado') {
   try {
@@ -194,7 +200,7 @@ function renderIndex() {
   const c = state.data.cliente;
   const list = $('indexList');
   if (!list) return;
-  const pend = pendingPrompts().length;
+  const pend = pendingCount();
   const porCobrar = summaryOf(boletasOf(state.period)).porCobrar;
 
   const row = node('li', {}, [
@@ -304,8 +310,9 @@ function renderSummary() {
       node('p', { class: 'card__foot', text: c.foot }),
     ])));
 
-  $('pendingChip').textContent = `${pendingPrompts().length} pend.`;
-  $('pendingChip').hidden = pendingPrompts().length === 0;
+  const n = pendingCount();
+  $('pendingChip').textContent = `${n} pend.`;
+  $('pendingChip').hidden = n === 0;
 }
 
 /* ---------- render: boletas ---------- */
