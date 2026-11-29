@@ -4,7 +4,9 @@
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const FILE_BASE = '../../'; // el registro vive fuera de este repo; se sirve desde el padre
 
-const state = { data: null, period: null, year: false, filter: 'todas', view: 'crono' };
+const state = { data: null, period: null, year: false, filter: 'todas', view: 'crono', bridge: null, queued: 0 };
+
+const BRIDGE = new URLSearchParams(location.search).get('bridge') || 'http://127.0.0.1:8760';
 
 const $ = (id) => document.getElementById(id);
 const node = (tag, attrs = {}, children = []) => {
@@ -56,20 +58,23 @@ function summaryOf(list) {
 function promptsFor(boleta) {
   const out = [];
   const nombre = state.data.cliente.nombre;
+  const folio = String(Number(boleta.folio));
   if (!boleta.estado.tributario && isVigente(boleta)) {
     out.push({
-      kind: 'verificacion',
-      title: `Verificar la N°${boleta.folio} en el SII`,
+      kind: 'verificar-sii',
+      humanStep: 'clave-si-no-hay-sesion',
+      title: `Verificar la N°${folio} en el SII`,
       meta: `período ${boleta.fecha.slice(5, 7)}/${boleta.fecha.slice(0, 4)} · requiere la Clave, la escribís vos`,
-      text: `Verificá en el SII el estado de la boleta N°${Number(boleta.folio)} (${boleta.fecha}, bruto ${clp(boleta.bruto)}, líquido ${clp(boleta.liquido)}) del emisor en curso, período ${boleta.fecha.slice(5, 7)}/${boleta.fecha.slice(0, 4)}, con el skill sii-boleta-estado: abrí ego-browser en www.sii.cl → Servicios online → Boletas de honorarios electrónicas → Emisor → Consultar boletas emitidas, generá el informe mensual, con handoff humano para la Clave. Consolidá el veredicto en registro/boletas.md y la evidencia en registro/evidencia/.`,
+      text: `Verificá en el SII el estado de la boleta N°${folio} (${boleta.fecha}, bruto ${clp(boleta.bruto)}, líquido ${clp(boleta.liquido)}) del emisor en curso, período ${boleta.fecha.slice(5, 7)}/${boleta.fecha.slice(0, 4)}, con el skill sii-boleta-estado: abrí ego-browser en www.sii.cl → Servicios online → Boletas de honorarios electrónicas → Emisor → Consultar boletas emitidas, generá el informe mensual, con handoff humano para la Clave. Consolidá el veredicto en registro/boletas.md y la evidencia en registro/evidencia/.`,
     });
   }
   if ((boleta.estado.comercial || '').includes('enviada')) {
     out.push({
-      kind: 'cobro',
-      title: `Reclamar el pago de la N°${boleta.folio}`,
+      kind: 'enviar-correo',
+      humanStep: null,
+      title: `Reclamar el pago de la N°${folio}`,
       meta: `líquido ${clp(boleta.liquido)} · ${boleta.correoEnviado ? 'enviada ' + boleta.correoEnviado.fecha.slice(0, 10) : 'sin correo registrado'}`,
-      text: `Verificá si ${nombre} pagó la boleta N°${Number(boleta.folio)} (${boleta.fecha}, líquido ${clp(boleta.liquido)}${boleta.correoEnviado ? ', enviada el ' + boleta.correoEnviado.fecha + (boleta.correoEnviado.messageId ? ', Message ID ' + boleta.correoEnviado.messageId : '') : ''}). Si no hay pago, prepará el correo de recordatorio con _plantillas/correo/ y avisame antes de enviarlo. Al concretarse, consolidá el pago en registro/boletas.md y el envío en registro/correos.md.`,
+      text: `Verificá si ${nombre} pagó la boleta N°${folio} (${boleta.fecha}, líquido ${clp(boleta.liquido)}${boleta.correoEnviado ? ', enviada el ' + boleta.correoEnviado.fecha + (boleta.correoEnviado.messageId ? ', Message ID ' + boleta.correoEnviado.messageId : '') : ''}). Si no hay pago, prepará el correo de recordatorio con _plantillas/correo/ y avisame antes de enviarlo. Al concretarse, consolidá el pago en registro/boletas.md y el envío en registro/correos.md.`,
     });
   }
   return out;
@@ -81,7 +86,8 @@ function pendingPrompts() {
   const proximo = state.data.cobros.find((c) => (c.estado || '').includes('pendiente'));
   if (proximo) {
     out.push({
-      kind: 'emision',
+      kind: 'emitir-boleta',
+      humanStep: 'clave-si-no-hay-sesion',
       title: `Cobrar ${proximo.proximaVentana || proximo.ventana}`,
       meta: `ventana ${proximo.proximaVentana || proximo.ventana} · el folio lo asigna el SII`,
       text: `Prepará el cobro del período ${proximo.proximaVentana || proximo.ventana} de ${state.data.cliente.nombre} por ${proximo.servicio}. Emití en el SII con ego-browser y la Clave a cargo de la persona, avisame el folio que asigna el SII y consolidá en registro/boletas.md, registro/cobros-programados.md y registro/correos.md.`,
@@ -104,6 +110,79 @@ async function copyText(text, btn, doneLabel = 'Copiado') {
   } catch {
     if (btn) btn.textContent = 'No se pudo copiar';
   }
+}
+
+function consolidateFor(p) {
+  if (p.kind === 'verificar-sii') return ['registro/boletas.md', 'registro/evidencia/'];
+  if (p.kind === 'emitir-boleta') return ['registro/boletas.md', 'registro/cobros-programados.md', 'registro/correos.md'];
+  return ['registro/correos.md'];
+}
+
+function flash(btn, text) {
+  if (!btn) return;
+  const prev = btn.dataset.label || btn.textContent;
+  btn.dataset.label = prev;
+  btn.textContent = text;
+  btn.classList.add('is-done');
+  setTimeout(() => { btn.textContent = prev; btn.classList.remove('is-done'); }, 1900);
+}
+
+async function dispatch(p, btn) {
+  const task = {
+    kind: p.kind,
+    summary: p.title,
+    prompt: p.text,
+    targets: p.targets || {},
+    consolidate: consolidateFor(p),
+    humanStep: p.humanStep || null,
+  };
+  try {
+    const res = await fetch(BRIDGE + '/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(task),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.ok) throw new Error(body.error || ('HTTP ' + res.status));
+    state.bridge = true;
+    state.queued += 1;
+    renderQueueChip();
+    flash(btn, 'Encolado');
+    return true;
+  } catch {
+    state.bridge = false;
+    renderQueueChip();
+    await copyText(p.text, btn, 'Copiado (sin puente)');
+    return false;
+  }
+}
+
+async function refreshQueue() {
+  try {
+    const res = await fetch(BRIDGE + '/health', { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    const body = await res.json();
+    state.bridge = true;
+    state.queued = body.pending || 0;
+  } catch {
+    state.bridge = false;
+  }
+  renderQueueChip();
+}
+
+function renderQueueChip() {
+  const chip = $('queueChip');
+  if (!chip) return;
+  if (!state.bridge) {
+    chip.hidden = true;
+    const off = $('bridgeNote');
+    if (off) off.textContent = 'Sin puente (python tools/bridge.py): los botones copian el pedido al portapapeles.';
+    return;
+  }
+  chip.hidden = false;
+  chip.textContent = state.queued ? `en cola ${state.queued}` : 'agente listo';
+  const note = $('bridgeNote');
+  if (note) note.textContent = 'Puente activo: los pedidos se encolan en el repo y el agente los ejecuta con tools/run_queue.py.';
 }
 
 const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
@@ -209,7 +288,7 @@ function renderBoletas() {
     const actions = node('div');
     for (const p of promptsFor(b)) {
       const btn = node('button', { class: 'copy', type: 'button', html: copyIcon + ' ' + p.title });
-      btn.addEventListener('click', () => copyText(p.text, btn));
+      btn.addEventListener('click', () => dispatch(p, btn));
       actions.append(btn);
     }
     if (!actions.childElementCount && anulada) {
@@ -359,7 +438,7 @@ function renderPendingSheet() {
       }),
     ])));
   [...list.querySelectorAll('button')].forEach((btn, i) => {
-    btn.addEventListener('click', () => copyText(items[i].text, btn, 'Copiado'));
+    btn.addEventListener('click', () => dispatch(items[i], btn));
   });
 }
 
@@ -382,6 +461,8 @@ async function boot() {
   renderAll();
   renderClientSheet();
   renderPendingSheet();
+  refreshQueue();
+  setInterval(refreshQueue, 15000);
 
   $('prevMonth').addEventListener('click', () => {
     const keys = periods();

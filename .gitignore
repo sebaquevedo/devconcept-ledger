@@ -1,6 +1,16 @@
 # Artefactos de datos generados: se reconstruyen con `python tools/build_index.py`
 app/data.json
 
+# Cola de pedidos: los archivos son efímeros, el contrato vive en queue/README.md
+queue/pending/*.json
+queue/done/*.json
+
+# Secretos: nunca. `tools/check_no_secrets.py` es la barrera.
+# Si aparece un archivo de credenciales, el chequeo falla y el nombre está prohibido.
+*.key
+*.pem
+credentials.json
+
 # Dependencias y entornos (el MVP no tiene, pero no se commitean si aparecen)
 node_modules/
 .venv/
