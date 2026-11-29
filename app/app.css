@@ -474,6 +474,10 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
 @media (min-width: 1080px) {
   main { max-width: none; margin: 0; padding: 0 24px 40px; }
   .section, .summary, .periodbar { width: 100%; }
+  /* el bloque de ≥900 px deja .boletas como grilla de dos columnas: acá manda la tabla */
+  .boletas { display: block; }
+  .boleta { display: none; }
+  .table-wrap { width: 100%; }
 }
 
 /* ---------- índice colapsable ---------- */

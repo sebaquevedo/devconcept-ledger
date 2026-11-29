@@ -335,6 +335,7 @@ function renderSummary() {
     return el;
   }));
 
+  const n = pendingCount();
   $('pendingChip').textContent = `${n} pend.`;
   $('pendingChip').hidden = n === 0;
 }
