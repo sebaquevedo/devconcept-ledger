@@ -468,3 +468,10 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Escritorio ancho: el contenido usa todo el ancho disponible. Esta regla va última a
+   propósito, porque el bloque de ≥900 px fija main a 1100 px y se aplica también acá. */
+@media (min-width: 1080px) {
+  main { max-width: none; margin: 0; padding: 0 24px 40px; }
+  .section, .summary, .periodbar { width: 100%; }
+}
