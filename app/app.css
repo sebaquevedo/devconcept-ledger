@@ -603,3 +603,8 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
      de ≥900 px fija margin: 0 en el mismo selector */
   .identity .actions { margin-left: auto; }
 }
+@media (min-width: 1080px) {
+  /* la lista no conserva el ancho fijo al colapsar: si no, el avatar se centra
+     dentro de 286 px y queda fuera del panel de 76 (lo recortaba overflow) */
+  .shell.is-collapsed .index__list { min-width: 0; }
+}

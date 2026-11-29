@@ -37,6 +37,18 @@ Vive en el repo de documentación, para no duplicar la fuente:
 - Brief (alcance, stack, riesgo, condiciones): `../docs/kickoff/registro-devconcept-brief.md`
 - Guía de color institucional: `../docs/kickoff/registro-devconcept-color-guide.md`
 
+## Cómo correrlo
+
+```bash
+python tools/build_index.py     # genera app/data.json desde el registro
+python tools/bridge.py          # opcional: cola de pedidos para el agente
+python tools/serve.py           # http://127.0.0.1:8099/devconcept-ledger/app/
+```
+
+`tools/serve.py` sirve el repo **padre** (la app necesita `clientes/` y `registro/`) y manda
+`Cache-Control: no-store`: con `python -m http.server` el navegador reusa CSS y JS viejos y la
+interfaz queda a medias después de un cambio.
+
 ## Principios
 
 1. El agente es el único que escribe datos. La app lee.
