@@ -2,7 +2,7 @@
 # Copiá este archivo a `credenciales.local` (mismo directorio) y completá los valores.
 # `credenciales.local` está en .gitignore y nunca se commitea; este ejemplo sí.
 #
-# Formato: CLAVE=valor, una por línea. Nada de comillas salvo que el valor las necesite.
+# Formato: CLAVE=valor, una por línea.
 
 # --- SII (emisor) ------------------------------------------------------------
 # RUT sin dígito verificador y sin puntos, como lo pide el formulario del SII.
@@ -13,9 +13,13 @@ SII_USUARIO=
 # no la lee del DOM, no la guarda y no la registra en ningún .md.
 SII_CLAVE=
 
-# --- Mistral (genera pedidos desde datos del registro) -----------------------
-MISTRAL_API_KEY=
-MISTRAL_MODEL=mistral-small-latest
+# --- Modelo que genera los pedidos -------------------------------------------
+# Los nombres son agnósticos al proveedor a propósito: hoy es DeepSeek servido
+# por la plataforma de Mistral, mañana puede ser otro sin tocar el código.
+# El modelo es el mismo que usa esta sesión de Pi.
+LLM_BASE_URL=https://api.mistral.ai/v1
+LLM_MODEL=deepseek-v4-1-flash-1017
+LLM_API_KEY=
 
 # --- Operación local (opcional) ---------------------------------------------
 LEDGER_BRIDGE_PORT=8760
