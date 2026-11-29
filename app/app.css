@@ -364,7 +364,7 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
   .brandbar { display: none; }
   .index {
     display: flex; flex-direction: column;
-    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto; overflow-x: hidden;
     background: var(--brand); color: #fff;
     border-right: 1px solid rgba(255, 255, 255, .12);
   }
@@ -500,6 +500,8 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
   .shell.is-collapsed .index__head { padding: 16px 0 12px; display: flex; flex-direction: column; align-items: center; }
   .shell.is-collapsed .index__toggle { position: static; margin-bottom: 12px; }
   .shell.is-collapsed .index__toggle svg { transform: rotate(180deg); }
+  /* al colapsar, el contenido se desvanece: opacity + visibility permiten animar,
+     display:none lo mataría de golpe */
   .shell.is-collapsed .brand__name,
   .shell.is-collapsed .index__title,
   .shell.is-collapsed .index__search,
@@ -507,11 +509,14 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
   .shell.is-collapsed .index__note,
   .shell.is-collapsed .index__list .name,
   .shell.is-collapsed .index__list .meta,
-  .shell.is-collapsed .index__list .count-chip { display: none; }
+  .shell.is-collapsed .index__list .count-chip {
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
   .shell.is-collapsed .index__list { padding: 0 10px; margin-top: 10px; }
   .shell.is-collapsed .index__list a { display: flex; justify-content: center; padding: 8px 4px; }
   .shell.is-collapsed .index__list a::before {
     content: attr(data-initials);
+    animation: fade-in .2s ease both;
     width: 30px; height: 30px; display: grid; place-items: center;
     font-size: 11px; font-weight: 700; color: #fff;
     background: rgba(255, 255, 255, .12);
@@ -528,4 +533,39 @@ main { padding: 14px 14px 32px; display: flex; flex-direction: column; gap: 12px
 .card__list .copy { width: auto; min-height: 24px; margin: 0; padding: 2px 6px; }
 .btn[data-changes]:not([data-changes="0"]) {
   color: #A8264A; background: #FFF7F9; border-color: #F5CBD8; font-weight: 700;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: scale(.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell, .brand__name, .index__title, .index__search, .index__columns, .index__note,
+  .index__list .name, .index__list .meta, .index__list .count-chip, .index__toggle svg {
+    transition: none !important;
+  }
+  .shell.is-collapsed .index__list a::before { animation: none; }
+}
+
+/* ---------- transición del panel de clientes ---------- */
+@media (min-width: 1080px) {
+  .shell {
+    transition: grid-template-columns .34s cubic-bezier(.22, .61, .36, 1);
+    will-change: grid-template-columns;
+  }
+  .brand__name, .index__title, .index__search, .index__columns, .index__note,
+  .index__list .name, .index__list .meta, .index__list .count-chip {
+    transition: opacity .18s ease, visibility .18s ease;
+  }
+  .shell:not(.is-collapsed) .brand__name,
+  .shell:not(.is-collapsed) .index__title,
+  .shell:not(.is-collapsed) .index__search,
+  .shell:not(.is-collapsed) .index__columns,
+  .shell:not(.is-collapsed) .index__note,
+  .shell:not(.is-collapsed) .index__list .name,
+  .shell:not(.is-collapsed) .index__list .meta,
+  .shell:not(.is-collapsed) .index__list .count-chip {
+    transition-delay: .14s;
+  }
 }
